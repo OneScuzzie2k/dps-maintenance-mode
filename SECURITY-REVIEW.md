@@ -1,6 +1,6 @@
 # DPS Maintenance Mode 1.3.1 security review
 
-The updater's optional translation files are omitted to avoid republishing contributor contact metadata. The updater uses its English text and retains its MIT license. Release ZIPs use fixed file timestamps and permissions for reproducible packaging.
+The updater's optional translation files are omitted to avoid republishing contributor contact metadata. The updater uses its English text and retains its MIT license. Release ZIPs use fixed file timestamps and permissions for reproducible packaging. GitHub Actions run 46019045877 passed syntax, security checks in both DNS modes, and updater fixture tests on PHP 7.4 and PHP 8.4. These are code-level CI checks, not live WordPress staging tests.
 
 Reviewed on 27 November 2026. Scope: supplied plugin source and readme, the 1.3.1 changes below, and focused regression checks. The bundled third-party updater is pinned to its official v6.0 release and retains its license; this review is not an independent audit of that library. No live customer site was changed.
 

@@ -12,7 +12,7 @@ Once this updater-enabled version is installed, later published releases appear 
 
 1. Change the version in the main plugin header, DPSMM_VERSION, and readme.txt's Stable tag. Add changelog notes and test the change on staging.
 2. Commit the changes to main. Automated tests run on PHP 7.4 and 8.4.
-3. On GitHub, open **Actions → Test and publish plugin release → Run workflow**, select main, and enter the exact version, such as `1.3.2`. Alternatively push a matching `v1.3.2` tag.
+3. On GitHub, open **Actions → Test and publish plugin release → Run workflow**, select main, and enter the exact version, such as `1.3.2`. Alternatively push a matching `v1.3.2` tag, or make a commit on main whose entire message is `release: v1.3.2`.
 4. The workflow reruns tests, builds the ZIP and SHA-256 checksum, and publishes a release only after the checks pass. Sites then discover the new release during their checks.
 
 Published non-prerelease releases must include a matching installable ZIP. Missing assets fail closed; tags, branches and automatic source archives are never fallback update packages. No GitHub credential is embedded in the plugin. Repository/release publishing access controls customer updates.
