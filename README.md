@@ -32,4 +32,4 @@ Existing DPS settings, REST route `/wp-json/dps-maintenance-mode/v1/toggle`, and
 
 ## License
 
-Plugin: GPLv2 or later; original implementation by TechBright Limited, DPS branding and revisions by DPS. The bundled official Plugin Update Checker v6.0 is MIT licensed; see vendor/plugin-update-checker/license.txt. Full plugin documentation and changelog are in readme.txt.
+Plugin: GPLv2 or later; original implementation by TechBright Limited, DPS branding and revisions by DPS. The bundled official Plugin Update Checker v6.0 is MIT licensed; see vendor/plugin-update-checker/license.txt. Its optional translation files are omitted; updater text uses English. Full plugin documentation and changelog are in readme.txt.

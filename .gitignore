@@ -1,0 +1,6 @@
+dist/
+*.zip
+*.zip.sha256
+release-notes.md
+__pycache__/
+.publish/
