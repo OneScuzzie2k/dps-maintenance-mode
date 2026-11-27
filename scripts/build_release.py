@@ -21,11 +21,12 @@ archive_path = output / ('DPS-Maintenance-Mode-' + version + '.zip')
 files = [plugin / name for name in ('dps-maintenance-mode.php', 'uninstall.php', 'readme.txt')]
 files += [p for name in ('includes', 'vendor') for p in (plugin / name).rglob('*') if p.is_file()]
 with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED) as archive:
-    for p in sorted(files):
+    for p in sorted(files, key=lambda item: item.relative_to(plugin).as_posix()):
         name = 'dps-maintenance-mode/' + p.relative_to(plugin).as_posix()
         assert '..' not in Path(name).parts
         info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
+        info.create_system = 3
         info.external_attr = 0o100644 << 16
         archive.writestr(info, p.read_bytes())
 with zipfile.ZipFile(archive_path) as archive:
