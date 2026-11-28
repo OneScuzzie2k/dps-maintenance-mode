@@ -237,7 +237,22 @@ class Enforcer {
 	 * Regex rules cannot opt into content selectors, but still match path plus query.
 	 */
 	public static function exception_query_is_safe( string $path, string $rule ): bool {
-		$selectors = array( 'p', 'page_id', 'pagename', 'name', 'attachment_id', 'post_type', 'preview', 's', 'cat', 'tag', 'author', 'm', 'year' );
+		global $wp;
+
+		$selectors  = isset( $wp->public_query_vars ) && is_array( $wp->public_query_vars ) ? $wp->public_query_vars : array();
+		$registered = array_merge( array_values( get_post_types( array(), 'objects' ) ), array_values( get_taxonomies( array(), 'objects' ) ) );
+		foreach ( $registered as $object ) {
+			if ( isset( $object->query_var ) && is_string( $object->query_var ) && '' !== $object->query_var ) {
+				$selectors[] = $object->query_var;
+			}
+		}
+		/**
+		 * Filter harmless query argument names, with optional trailing * prefixes.
+		 *
+		 * @param string[] $safe_args Safe argument names or prefix patterns.
+		 */
+		$safe_args = apply_filters( 'dpsmm_exception_safe_query_args', array( 'utm_*', 'gclid', 'fbclid', 'paged', 'page', 'lang' ) );
+		$safe_args = is_array( $safe_args ) ? $safe_args : array();
 		$requested = array();
 		parse_str( (string) wp_parse_url( $path, PHP_URL_QUERY ), $requested );
 		$declared = array();
@@ -246,11 +261,12 @@ class Enforcer {
 		}
 
 		foreach ( array( $requested, wp_unslash( $_GET ) ) as $query ) {
-			foreach ( $selectors as $key ) {
-				if ( ! array_key_exists( $key, $query ) ) {
+			foreach ( $query as $key => $value ) {
+				$key = (string) $key;
+				if ( ! in_array( $key, $selectors, true ) || self::query_arg_is_safe( $key, $safe_args ) ) {
 					continue;
 				}
-				if ( ! isset( $declared[ $key ] ) || ! is_scalar( $query[ $key ] ) || ! is_scalar( $declared[ $key ] ) || (string) $query[ $key ] !== (string) $declared[ $key ] ) {
+				if ( ! isset( $declared[ $key ] ) || ! is_scalar( $value ) || ! is_scalar( $declared[ $key ] ) || (string) $value !== (string) $declared[ $key ] ) {
 					return false;
 				}
 			}
@@ -258,24 +274,46 @@ class Enforcer {
 		return true;
 	}
 
+	public static function query_arg_is_safe( string $key, array $safe_args ): bool {
+		foreach ( $safe_args as $pattern ) {
+			if ( ! is_string( $pattern ) || '' === $pattern ) {
+				continue;
+			}
+			if ( $key === $pattern || ( '*' === substr( $pattern, -1 ) && 0 === strpos( $key, substr( $pattern, 0, -1 ) ) ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public static function request_is_sitemap( string $path ): bool {
-		if ( is_singular() || is_archive() || is_search() || is_feed() || is_home() || is_front_page() || is_404() ) {
+		if ( is_singular() || is_archive() || is_search() || is_feed() || is_404() ) {
 			return false;
 		}
 
 		$path_only = self::normalize_path_for_comparison( (string) strtok( $path, '?' ) );
 		$basename  = basename( $path_only );
-		$root = self::home_root_path();
+		$root      = self::home_root_path();
 		$directory = self::normalize_path_for_comparison( substr( $path_only, 0, (int) strrpos( $path_only, '/' ) ) );
 		if ( $directory !== $root && $path_only !== $root ) {
 			return false;
 		}
 
-		if ( in_array( $basename, array( 'wp-sitemap.xml', 'wp-sitemap.xsl', 'wp-sitemap-index.xsl', 'sitemap.xml', 'sitemap_index.xml' ), true ) ) {
+		if ( self::core_sitemap_query_at_home( $path_only ) ) {
 			return true;
 		}
 
-		if ( preg_match( '/^wp-sitemap(?:-[a-z0-9_-]+)*\.xml$/', $basename ) ) {
+		// Core pretty URLs require the same enabled, registered handler as query URLs.
+		if ( preg_match( '/^wp-sitemap(?:-[a-z0-9_-]+)*\.(?:xml|xsl)$/', $basename ) ) {
+			return self::core_sitemap_query_is_valid();
+		}
+
+		// A file-like name must not exempt a competing query-string homepage request.
+		if ( false !== strpos( $path, '?' ) || ! empty( $_GET ) ) {
+			return false;
+		}
+
+		if ( in_array( $basename, array( 'sitemap.xml', 'sitemap_index.xml' ), true ) ) {
 			return true;
 		}
 
@@ -283,15 +321,11 @@ class Enforcer {
 			return true;
 		}
 
-		if ( preg_match( '/^wp-sitemap(?:-[a-z0-9_-]+)?\.xsl$/', $basename ) ) {
-			return true;
-		}
-
 		if ( preg_match( '/^[a-z0-9_-]+-sitemap\.xsl$/', $basename ) ) {
 			return true;
 		}
 
-		return self::core_sitemap_query_at_home( $path_only );
+		return false;
 	}
 
 	public static function maybe_handle_sitemap_aliases( string $path ): bool {
@@ -339,53 +373,7 @@ class Enforcer {
 			}
 		}
 
-		nocache_headers();
-		?>
-		<!doctype html>
-		<html <?php language_attributes(); ?>>
-		<head>
-			<meta charset="<?php bloginfo( 'charset' ); ?>">
-			<meta name="viewport" content="width=device-width, initial-scale=1" />
-			<title><?php esc_html_e( 'Maintenance', 'dps-maintenance-mode' ); ?></title>
-			<?php wp_head(); ?>
-			<style>
-				body {
-					font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell,
-					"Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji",
-					"Segoe UI Emoji", "Segoe UI Symbol";
-					margin: 0;
-					padding: 0;
-					background: #f6f7f9;
-					color: #222;
-				}
-				.dpsmm-wrap {
-					max-width: 680px;
-					margin: 12vh auto;
-					background: #fff;
-					border-radius: 16px;
-					padding: 40px;
-					box-shadow: 0 10px 30px rgba(0,0,0,.06);
-				}
-				.dpsmm-wrap h1 {
-					margin-top: 0;
-					font-size: 28px;
-				}
-				.dpsmm-wrap p {
-					font-size: 16px;
-					line-height: 1.6;
-				}
-			</style>
-		</head>
-		<body>
-		<?php wp_body_open(); ?>
-		<div class="dpsmm-wrap">
-			<h1><?php esc_html_e( 'We’ll be right back.', 'dps-maintenance-mode' ); ?></h1>
-			<p><?php esc_html_e( 'The site is undergoing scheduled maintenance. Please check back soon.', 'dps-maintenance-mode' ); ?></p>
-		</div>
-		<?php wp_footer(); ?>
-		</body>
-		</html>
-		<?php
+		Default_Page::render();
 		exit;
 	}
 
@@ -647,6 +635,17 @@ class Enforcer {
 	}
 
 	public static function core_sitemap_query_at_home( string $path_only ): bool {
+		if ( ! self::core_sitemap_query_is_valid() ) {
+			return false;
+		}
+
+		$home_path  = self::home_root_path();
+		$home_index = self::normalize_path_for_comparison( ( '/' === $home_path ? '' : $home_path ) . '/index.php' );
+
+		return in_array( $path_only, array( $home_path, $home_index ), true );
+	}
+
+	public static function core_sitemap_query_is_valid(): bool {
 		if ( ! function_exists( 'wp_sitemaps_get_server' ) || ! wp_sitemaps_get_server()->sitemaps_enabled() ) {
 			return false;
 		}
@@ -656,14 +655,7 @@ class Enforcer {
 		$is_sitemap    = self::is_valid_sitemap_query_value( $sitemap );
 		$is_stylesheet = self::is_valid_sitemap_stylesheet_value( $stylesheet_type );
 
-		if ( ! $is_sitemap && ! $is_stylesheet ) {
-			return false;
-		}
-
-		$home_path  = self::home_root_path();
-		$home_index = self::normalize_path_for_comparison( ( '/' === $home_path ? '' : $home_path ) . '/index.php' );
-
-		return in_array( $path_only, array( $home_path, $home_index ), true );
+		return $is_sitemap || $is_stylesheet;
 	}
 
 	public static function disable_canonical_redirects(): void {

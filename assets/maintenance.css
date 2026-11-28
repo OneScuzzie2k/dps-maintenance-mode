@@ -1,0 +1,66 @@
+:root {
+	color-scheme: light;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+	color: #172b43;
+	background: #edf3f8;
+}
+* { box-sizing: border-box; }
+body.dpsmm-page {
+	margin: 0;
+	min-height: 100vh;
+	min-height: 100svh;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 48px 24px;
+	background: radial-gradient(ellipse at 15% 15%, #dce9f6 0, transparent 52%), #edf3f8;
+}
+.dpsmm-card {
+	width: 100%;
+	min-width: 0;
+	max-width: 820px;
+	background: #fff;
+	border: 1px solid #dbe5ef;
+	border-top: 5px solid #07549a;
+	border-radius: 20px;
+	box-shadow: 0 22px 65px #183d6321;
+	overflow: hidden;
+}
+.dpsmm-brands {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 32px;
+	padding: 32px 44px;
+	border-bottom: 1px solid #e7edf3;
+}
+.dpsmm-customer { min-width: 0; }
+.dpsmm-customer-logo { display: block; max-width: 100%; width: auto; height: auto; max-height: 90px; object-fit: contain; }
+.dpsmm-site-name { display: block; font-size: 26px; font-weight: 700; overflow-wrap: anywhere; }
+.dpsmm-provider { min-width: 0; padding-left: 32px; border-left: 1px solid #e2e9f0; }
+.dpsmm-provider-label { display: block; margin-bottom: 10px; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #60748a; }
+.dpsmm-provider-logo { display: block; width: 220px; max-width: 100%; height: auto; }
+.dpsmm-provider-link { display: block; width: 220px; max-width: 100%; margin-top: 8px; text-align: center; color: #07549a; font-size: 13px; line-height: 1.5; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.dpsmm-provider-link:hover { text-decoration-thickness: 2px; }
+.dpsmm-provider-link:focus-visible { outline: 2px solid #07549a; outline-offset: 4px; border-radius: 2px; }
+.dpsmm-message { text-align: center; padding: 46px 48px 58px; }
+.dpsmm-illustration { display: grid; place-items: center; width: 104px; height: 104px; margin: 0 auto 27px; color: #07549a; background: #eff6fd; border-radius: 28px; }
+.dpsmm-status { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0 0 15px; color: #3c607d; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.dpsmm-status span { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: #2f8b76; }
+.dpsmm-message h1 { margin: 0 0 20px; color: #142c48; font-size: clamp(30px, 5vw, 46px); letter-spacing: -.035em; line-height: 1.15; }
+.dpsmm-copy { max-width: 550px; margin: 0 auto 12px; color: #334e68; font-size: 19px; line-height: 1.65; }
+.dpsmm-thanks { max-width: 510px; margin: 0 auto; color: #62758a; font-size: 15px; line-height: 1.7; }
+@media (max-width: 560px) {
+	body.dpsmm-page { padding: 24px 16px; }
+	.dpsmm-brands { padding: 26px 24px; gap: 20px; }
+	.dpsmm-customer-logo { max-height: 70px; }
+	.dpsmm-site-name { font-size: 20px; }
+	.dpsmm-provider { padding-left: 20px; }
+	.dpsmm-provider-label { font-size: 9px; letter-spacing: .06em; }
+	.dpsmm-provider-link { font-size: 11px; }
+	.dpsmm-message { padding: 34px 24px 40px; }
+	.dpsmm-illustration { width: 88px; height: 88px; border-radius: 24px; }
+	.dpsmm-status { font-size: 11px; gap: 6px; }
+	.dpsmm-copy { font-size: 17px; }
+	.dpsmm-thanks { font-size: 14px; }
+}

@@ -34,6 +34,11 @@ jobs:
           php tests/security.php
           php -d disable_functions=dns_get_record,gethostbyaddr tests/security.php
           php tests/updater.php
+          php tests/default-page.php
+      - name: Customer logo picker checks
+        run: node tests/admin-logo.test.js
+      - name: Release package guard regression checks
+        run: python3 tests/package.py
 
   release:
     if: >-
@@ -47,6 +52,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Build release ZIP
         run: python3 scripts/build_release.py
+      - name: Reject development directories in release ZIP
+        run: python3 scripts/check_release_zip.py dist/*.zip
       - name: Publish tested release
         env:
           GH_TOKEN: ${{ github.token }}

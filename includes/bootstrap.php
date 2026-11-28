@@ -16,6 +16,7 @@ $dpsmm_includes = array(
 	'admin/settings-page.php',
 	'admin/notices.php',
 	'admin/post-states.php',
+	'frontend/default-page.php',
 	'frontend/enforce.php',
 	'frontend/sitemaps.php',
 	'rest/toggle-route.php',

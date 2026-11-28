@@ -21,6 +21,13 @@ $settings_errors = array();
 $hooks = array();
 $query_vars = array();
 $query_flags = array();
+$wp = (object) array('public_query_vars' => array(
+    'p', 'page_id', 'pagename', 'name', 'attachment_id', 'post_type', 'preview', 's', 'cat', 'tag', 'author', 'm', 'year',
+    'category_name', 'attachment', 'taxonomy', 'term', 'tag_id', 'author_name', 'subpost', 'post_format', 'monthnum', 'day', 'w', 'static',
+    'paged', 'page', 'lang', 'utm_source', 'utm_campaign', 'gclid', 'fbclid'
+));
+$registered_post_types = array('product' => (object) array('query_var' => 'product'), 'event' => (object) array('query_var' => 'event_slug'));
+$registered_taxonomies = array('product_cat' => (object) array('query_var' => 'product_cat'), 'genre' => (object) array('query_var' => 'book_genre'));
 $sitemaps_enabled = true;
 $logged_in = false;
 $user_roles = array();
@@ -78,6 +85,8 @@ function is_front_page() { return !empty($GLOBALS['query_flags']['front']); }
 function is_404() { return !empty($GLOBALS['query_flags']['404']); }
 function wp_sitemaps_get_server() { return new class { public function sitemaps_enabled() { return $GLOBALS['sitemaps_enabled']; } }; }
 function wp_get_sitemap_providers() { return array('posts' => new stdClass(), 'taxonomies' => new stdClass(), 'users' => new stdClass()); }
+function get_post_types($args = array(), $output = 'names') { return $GLOBALS['registered_post_types']; }
+function get_taxonomies($args = array(), $output = 'names') { return $GLOBALS['registered_taxonomies']; }
 function wp_login_url() { return 'https://example.com/wp-login.php'; }
 function wp_registration_url() { return 'https://example.com/wp-login.php?action=register'; }
 function wp_lostpassword_url() { return 'https://example.com/wp-login.php?action=lostpassword'; }
@@ -97,7 +106,7 @@ function home_url( $s ) { return 'https://example.com' . $s; }
 function get_query_var($s) { return $GLOBALS['query_vars'][$s] ?? ''; }
 function current_user_can( $s ) { global $can_manage; return $can_manage; }
 function rest_ensure_response( $s ) { return $s; }
-function get_site_icon_url( $size = 512 ) { return ''; }
+function get_site_icon_url( $size = 512 ) { return $GLOBALS['test_site_icon_url'] ?? ''; }
 class WP_REST_Request {
     private $enabled;
     public function __construct($enabled = null) { $this->enabled = $enabled; }
@@ -149,8 +158,12 @@ check(!E::path_is_exception('/shopping', '/shop'), 'No sibling prefix bypass');
 check(!E::path_is_exception('/?preview=10', '/?preview=1'), 'No partial query bypass');
 check(!E::path_is_exception('/?preview=1/extra', '/?preview=1'), 'No query slash suffix bypass');
 check(E::path_is_exception('/?preview=1&x=2', '/?preview=1'), 'Additional query accepted');
-check(E::request_is_sitemap('/wp-sitemap.xml'), 'Root sitemap allowed');
+$query_flags = array('home' => true);
+$query_vars = array('sitemap' => 'index');
+check(E::request_is_sitemap('/wp-sitemap.xml'), 'Root core sitemap allowed with is_home true');
 check(!E::request_is_sitemap('/secret/wp-sitemap.xml'), 'Nested sitemap suffix blocked');
+$query_flags = array();
+$query_vars = array();
 check(E::request_is_site_icon('/favicon.ico'), 'Root favicon allowed');
 check(!E::request_is_site_icon('/secret/favicon.ico'), 'Nested favicon suffix blocked');
 $singular = true;
@@ -172,6 +185,7 @@ if (!H::can_verify_bots_via_dns()) {
 }
 
 // 1. Only registered, enabled core sitemap handlers can exempt a request.
+$query_flags = array('home' => true);
 $query_vars = array('sitemap' => 'zzz');
 check(!E::request_is_sitemap('/?sitemap=zzz'), 'Unknown sitemap provider blocked');
 check(!E::request_is_sitemap('/?sitemap=zzz&paged=2'), 'Unknown paginated sitemap provider blocked');
@@ -184,10 +198,28 @@ check(!E::request_is_sitemap('/?sitemap=index'), 'Disabled core sitemaps cannot 
 $sitemaps_enabled = true;
 foreach (array('home', 'front', '404') as $flag) {
     $query_flags = array($flag => true);
-    check(!E::request_is_sitemap('/?sitemap=index'), 'Sitemap cannot expose ' . $flag);
+    check(E::request_is_sitemap('/?sitemap=index') === ('404' !== $flag), 'Core sitemap query handles ' . $flag . ' flag correctly');
     check(!E::request_is_auth_endpoint('/wp-login.php'), 'Auth exemption cannot expose ' . $flag);
     check(!E::request_is_site_icon('/favicon.ico'), 'Icon exemption cannot expose ' . $flag);
 }
+$query_flags = array('home' => true);
+$query_vars = array('sitemap' => 'index');
+check(E::request_is_sitemap('/wp-sitemap.xml'), 'Pretty core sitemap allowed despite home flag');
+check(E::request_is_sitemap('/wp-sitemap.xml?utm_source=x'), 'Core pretty sitemap with query requires valid handler');
+$query_vars = array('sitemap' => 'posts');
+check(E::request_is_sitemap('/?sitemap=posts'), 'Core provider query allowed despite home flag');
+$query_vars = array('sitemap-stylesheet' => 'index');
+check(E::request_is_sitemap('/?sitemap-stylesheet=index'), 'Core stylesheet query allowed despite home flag');
+check(E::request_is_sitemap('/wp-sitemap-index.xsl'), 'Core pretty stylesheet allowed with valid handler');
+$query_vars = array();
+check(!E::request_is_sitemap('/wp-sitemap.xml'), 'Core filename alone cannot bypass without a handler');
+check(!E::request_is_sitemap('/wp-sitemap.xml?sitemap=zzz'), 'Core filename cannot hide an invalid query handler');
+check(E::request_is_sitemap('/page-sitemap.xml'), 'SEO sitemap filename allowed without a query string');
+check(!E::request_is_sitemap('/page-sitemap.xml?paged=2'), 'SEO sitemap filename does not allow query-string fallthrough');
+check(!E::request_is_sitemap('/sitemap.xml?sitemap=zzz'), 'Generic sitemap filename cannot bypass query provider checks');
+$_GET = array('sitemap' => 'zzz');
+check(!E::request_is_sitemap('/page-sitemap.xml'), 'Raw GET prevents filename-only exemptions');
+$_GET = array();
 $query_flags = array();
 $query_vars = array();
 
@@ -205,13 +237,47 @@ check(!E::path_is_exception('/landing?p%5B%5D=123', '/landing'), 'Array selector
 check(!E::path_is_exception('/landing?%70=123', '/landing'), 'Encoded selector names blocked');
 check(E::path_is_exception('/landing?utm_source=mail', '^/landing\?utm_source=mail$'), 'Regex still matches safe path plus query');
 
+// 1.3.2: discover every current public, post type and taxonomy query variable.
+foreach (array('product', 'category_name', 'attachment', 'taxonomy', 'term', 'tag_id', 'author_name', 'subpost', 'post_format', 'monthnum', 'day', 'w', 'static', 'event_slug', 'product_cat', 'book_genre') as $selector) {
+    $_GET = array($selector => 'secret');
+    check(!E::path_is_exception('/landing?' . $selector . '=secret', '/landing'), 'Registered selector blocked: ' . $selector);
+    check(!E::path_is_exception('/landing?' . $selector . '=secret', '^/landing'), 'Regex cannot authorize registered selector: ' . $selector);
+    check(!E::path_is_exception('/landing', '/landing'), 'Raw GET selector is checked before WP query normalization: ' . $selector);
+}
+$_GET = array('page_id' => '5');
+check(E::path_is_exception('/landing?page_id=5', '/landing?page_id=5'), 'Plain rule pins page_id=5');
+$_GET['page_id'] = '6';
+check(!E::path_is_exception('/landing?page_id=5', '/landing?page_id=5'), 'Mismatching raw GET cannot use pinned URL');
+check(!E::path_is_exception('/landing?page_id=6', '/landing?page_id=5'), 'Plain rule cannot select a different page');
+$_GET['page_id'] = '5';
+check(!E::path_is_exception('/landing?page_id=5', '^/landing\?page_id=5$'), 'Regex cannot opt into a pinned selector');
+foreach (array('utm_source', 'utm_campaign', 'gclid', 'fbclid', 'paged', 'page', 'lang') as $safe_arg) {
+    $_GET = array($safe_arg => 'x');
+    check(E::path_is_exception('/landing?' . $safe_arg . '=x', '/landing'), 'Harmless argument retained: ' . $safe_arg);
+}
+$wp->public_query_vars[] = 'late_selector';
+$_GET = array('late_selector' => 'secret');
+check(!E::path_is_exception('/landing?late_selector=secret', '/landing'), 'Late-registered public query variable is discovered');
+add_filter('dpsmm_exception_safe_query_args', static function ($safe_args) { $safe_args[] = 'late_selector'; return $safe_args; });
+check(E::path_is_exception('/landing?late_selector=secret', '/landing'), 'Safe query argument filter can be extended');
+unset($hooks['dpsmm_exception_safe_query_args']);
+$wp->public_query_vars[] = '123';
+$_GET = array(123 => 'secret');
+check(!E::path_is_exception('/landing?123=secret', '/landing'), 'Numeric raw GET keys match their registered string names');
+$_GET = array('product' => array('secret'));
+check(!E::path_is_exception('/landing?product%5B%5D=secret', '/landing'), 'Custom selector arrays are rejected');
+$_GET = array();
+check(!E::path_is_exception('/landing?%70roduct=secret', '/landing'), 'Encoded custom selector names are rejected');
+$registered_taxonomies['product'] = (object) array('query_var' => 'separate_product_taxonomy');
+check(!E::path_is_exception('/landing?product=secret', '/landing'), 'Same-named taxonomy cannot hide a post type query variable');
+
 // 3. Public REST is blocked while administrative/role/IP access remains available.
 $options['dpsmm_settings'] = array_merge(S::defaults(), array('enabled' => true));
 S::clear_settings_cache();
 check(S::get_settings()['block_public_rest'] === true, 'REST blocking defaults on');
 check(S::sanitise_settings(array('block_public_rest' => '1'))['block_public_rest'] === true, 'REST checkbox sanitized on');
 check(S::sanitise_settings(array())['block_public_rest'] === false, 'Unchecked REST checkbox sanitized off');
-$wp = (object) array('query_vars' => array('rest_route' => '/wp/v2/posts'));
+$wp->query_vars = array('rest_route' => '/wp/v2/posts');
 $can_manage = false;
 $logged_in = false;
 $blocked = E::maybe_block_rest(null);

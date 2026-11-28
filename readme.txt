@@ -1,7 +1,7 @@
 === DPS Maintenance Mode ===
 Tags: maintenance, coming soon, site down, coming back, 503
 Requires at least: 5.8
-Stable tag: 1.3.1
+Stable tag: 1.3.3
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -12,7 +12,8 @@ Robust maintenance mode with page selection, role/IP exceptions, REST + WP-CLI t
 
 DPS Maintenance Mode lets administrators enable a proper 503 maintenance state without touching the filesystem. Features include:
 
-* Serve any published page as the maintenance screen, with a stylish default fallback.
+* Serve any published page as the maintenance screen, with a branded DP-Solutions default fallback.
+* Show the customer logo alongside the bundled DP-Solutions logo. Choose an image from the Media Library or use the existing WordPress logo/site icon automatically.
 * Allow specific user roles, IPs, or URL paths to bypass maintenance.
 * Trust real visitor IPs when behind proxies/CDNs with configurable header/whitelist controls.
 * Let verified search bots (via reverse DNS) continue crawling during maintenance, with clear DNS status; bots stay blocked if DNS verification is unavailable.
@@ -31,6 +32,8 @@ The plugin intentionally returns HTTP 503 with a configurable `Retry-After` head
 2. Activate via **Plugins → Installed Plugins**.
 3. Navigate to **Settings → DPS Maintenance Mode** to configure the page, exceptions, and retry timing.
 4. Use the toggle on the settings screen, REST API, or WP-CLI as needed.
+
+To use the branded default, leave Maintenance Page on “Use the branded default page”. Choose a Customer Logo if the site uses a builder logo that WordPress does not expose as its theme logo, then save changes. Without an image, the site name is shown. Custom published maintenance pages continue to take precedence.
 
 == Frequently Asked Questions ==
 
@@ -67,6 +70,23 @@ The updater checks https://github.com/OneScuzzie2k/dps-maintenance-mode for publ
 Original implementation by TechBright Limited; DPS branding and security revisions in version 1.3.0. GPLv2 or later.
 
 == Changelog ==
+
+= 1.3.3 =
+* Add a responsive default maintenance page with the customer logo and bundled official DP-Solutions logo.
+* Display a clickable dp-solutions.co.uk link directly beneath the DP-Solutions logo.
+* Show “The geeks at DP-Solutions are currently updating this website” and a short reassurance that the site will be back shortly.
+* Add a customer logo Media Library picker with image-only validation and automatic WordPress logo/site-icon fallbacks.
+* Render the default independently of the theme, without theme headers, scripts, external fonts or a remote DP-Solutions logo dependency.
+* Preserve custom maintenance pages, 503/Retry-After semantics, private/no-store cache protection, existing security checks and release updates.
+
+= 1.3.2 =
+* Restore genuine core sitemap requests when WordPress sets is_home(), retaining enabled-provider checks and all other content guards.
+* Require valid core sitemap query variables for core endpoints; allow file-name-only SEO sitemap exceptions only without query strings.
+* Discover exception-path selectors from public WordPress query variables and registered post type/taxonomy query variables, including WooCommerce products.
+* Retain harmless utm_*, gclid, fbclid, paged, page and lang parameters; allow extensions with dpsmm_exception_safe_query_args.
+* Keep plain selector rules pinned to exact scalar values; regex rules cannot opt into selectors.
+* Explain that Editor/Author roles need Roles That Bypass access to use the block editor while public REST blocking is active.
+* Fail release builds if tests/ or .publish/ appears inside the installable ZIP.
 
 = 1.3.1 =
 * Block unknown/disabled core sitemap query exemptions and homepage, front-page and 404 fallthroughs.

@@ -10,7 +10,7 @@ parser.add_argument('--php', default=shutil.which('php'))
 args = parser.parse_args()
 assert args.php, 'PHP CLI is required'
 root = Path(__file__).resolve().parents[1]
-files = [p for p in root.rglob('*.php') if '.git' not in p.parts and '.publish' not in p.parts]
+files = [p for p in root.rglob('*.php') if not any(part in ('.git', '.publish', 'dist') for part in p.parts)]
 
 def lint(path):
     result = subprocess.run([args.php, '-l', str(path)], capture_output=True, text=True)
@@ -23,6 +23,7 @@ for arguments in (
     ['tests/security.php'],
     ['-d', 'disable_functions=dns_get_record,gethostbyaddr', 'tests/security.php'],
     ['tests/updater.php'],
+    ['tests/default-page.php'],
 ):
     result = subprocess.run([args.php, *arguments], cwd=root, capture_output=True, text=True)
     print(result.stdout, end='', flush=True)

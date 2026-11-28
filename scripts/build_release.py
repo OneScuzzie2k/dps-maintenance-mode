@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import re
 import zipfile
+from check_release_zip import check_package
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--output-dir', default='dist')
@@ -19,7 +20,7 @@ output = Path(args.output_dir)
 output.mkdir(parents=True, exist_ok=True)
 archive_path = output / ('DPS-Maintenance-Mode-' + version + '.zip')
 files = [plugin / name for name in ('dps-maintenance-mode.php', 'uninstall.php', 'readme.txt')]
-files += [p for name in ('includes', 'vendor') for p in (plugin / name).rglob('*') if p.is_file()]
+files += [p for name in ('includes', 'vendor', 'assets') for p in (plugin / name).rglob('*') if p.is_file()]
 with zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED) as archive:
     for p in sorted(files, key=lambda item: item.relative_to(plugin).as_posix()):
         name = 'dps-maintenance-mode/' + p.relative_to(plugin).as_posix()
@@ -33,6 +34,7 @@ with zipfile.ZipFile(archive_path) as archive:
     assert archive.testzip() is None
     assert 'dps-maintenance-mode/dps-maintenance-mode.php' in archive.namelist()
     assert all(name.startswith('dps-maintenance-mode/') for name in archive.namelist())
+check_package(archive_path)
 checksum = hashlib.sha256(archive_path.read_bytes()).hexdigest()
 archive_path.with_suffix('.zip.sha256').write_text(checksum + '  ' + archive_path.name + '\n', encoding='utf-8')
 notes = readme.split('= ' + version + ' =', 1)[1].split('\n= ', 1)[0].strip()

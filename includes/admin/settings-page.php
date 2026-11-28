@@ -9,6 +9,7 @@ namespace DPS\MaintenanceMode\Admin;
 
 use DPS\MaintenanceMode\Core\Helpers;
 use DPS\MaintenanceMode\Core\Settings;
+use DPS\MaintenanceMode\Frontend\Default_Page;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -19,7 +20,25 @@ class Settings_Page {
 	public static function register(): void {
 		add_action( 'admin_menu', array( __CLASS__, 'add_settings_page' ) );
 		add_action( 'admin_init', array( __CLASS__, 'register_settings' ) );
+		add_action( 'admin_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 		add_filter( 'plugin_action_links_' . DPSMM_PLUGIN_BASENAME, array( __CLASS__, 'plugin_action_links' ) );
+	}
+
+	public static function enqueue_assets( string $hook ): void {
+		if ( 'settings_page_dps-maintenance-mode' !== $hook || ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		wp_enqueue_media();
+		wp_enqueue_style( 'dpsmm-admin-logo', DPSMM_PLUGIN_URL . 'assets/admin-logo.css', array(), DPSMM_VERSION );
+		wp_enqueue_script( 'dpsmm-admin-logo', DPSMM_PLUGIN_URL . 'assets/admin-logo.js', array( 'media-views' ), DPSMM_VERSION, true );
+		wp_localize_script(
+			'dpsmm-admin-logo',
+			'dpsmmLogo',
+			array(
+				'title'  => __( 'Choose the customer logo', 'dps-maintenance-mode' ),
+				'button' => __( 'Use this logo', 'dps-maintenance-mode' ),
+			)
+		);
 	}
 
 	public static function add_settings_page(): void {
@@ -52,6 +71,7 @@ class Settings_Page {
 			array( 'dpsmm_enabled', __( 'Enable Maintenance Mode', 'dps-maintenance-mode' ), 'field_enabled' ),
 			array( 'dpsmm_block_public_rest', __( 'Block public REST API during maintenance', 'dps-maintenance-mode' ), 'field_block_public_rest' ),
 			array( 'dpsmm_page_id', __( 'Maintenance Page', 'dps-maintenance-mode' ), 'field_page' ),
+			array( 'dpsmm_customer_logo_id', __( 'Customer Logo', 'dps-maintenance-mode' ), 'field_customer_logo' ),
 			array( 'dpsmm_allow_bots', __( 'Allow Search Bots', 'dps-maintenance-mode' ), 'field_allow_bots' ),
 			array( 'dpsmm_allowed_roles', __( 'Roles That Bypass', 'dps-maintenance-mode' ), 'field_roles' ),
 			array( 'dpsmm_exceptions_paths', __( 'Exception Paths/URLs', 'dps-maintenance-mode' ), 'field_exceptions_paths' ),
@@ -121,7 +141,7 @@ class Settings_Page {
 		$s          = Settings::get_settings();
 		$option_key = Settings::option_key();
 		$field_name = $option_key . '[page_id]';
-		$show_none  = sprintf( '— %s —', __( 'Select a page', 'dps-maintenance-mode' ) );
+		$show_none  = sprintf( '— %s —', __( 'Use the branded default page', 'dps-maintenance-mode' ) );
 
 		wp_dropdown_pages(
 			array(
@@ -131,7 +151,27 @@ class Settings_Page {
 				'option_none_value' => 0,
 			)
 		);
-		echo '<p class="description">' . esc_html__( 'Visitors see this page during maintenance. If not set, a simple template is used.', 'dps-maintenance-mode' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Choose a published page, or leave this unset to show the branded default with the customer logo, DP-Solutions logo and maintenance message.', 'dps-maintenance-mode' ) . '</p>';
+	}
+
+	public static function field_customer_logo(): void {
+		$s          = Settings::get_settings();
+		$option_key = Settings::option_key();
+		$logo_url   = Default_Page::customer_logo_url( $s );
+		$automatic  = $s;
+		$automatic['customer_logo_id'] = 0;
+		?>
+		<div class="dpsmm-logo-field" data-dpsmm-logo data-default-logo-url="<?php echo esc_url( Default_Page::customer_logo_url( $automatic ) ); ?>">
+			<input type="hidden" name="<?php echo esc_attr( $option_key ); ?>[customer_logo_id]" value="<?php echo (int) $s['customer_logo_id']; ?>">
+			<img class="dpsmm-logo-preview" alt="<?php esc_attr_e( 'Customer logo preview', 'dps-maintenance-mode' ); ?>"
+				<?php if ( '' !== $logo_url ) : ?>src="<?php echo esc_url( $logo_url ); ?>"<?php else : ?> hidden<?php endif; ?>>
+			<div class="dpsmm-logo-buttons">
+				<button type="button" class="button" data-dpsmm-select-logo><?php esc_html_e( 'Choose customer logo', 'dps-maintenance-mode' ); ?></button>
+				<button type="button" class="button" data-dpsmm-remove-logo<?php if ( empty( $s['customer_logo_id'] ) ) : ?> hidden<?php endif; ?>><?php esc_html_e( 'Use website logo', 'dps-maintenance-mode' ); ?></button>
+			</div>
+		</div>
+		<p class="description"><?php esc_html_e( 'Used on the branded default page only. Choose an image that works on a light background. If unset, the existing WordPress logo or site icon is used; otherwise the site name is shown. Click Save Changes after choosing a logo.', 'dps-maintenance-mode' ); ?></p>
+		<?php
 	}
 
 	public static function field_block_public_rest(): void {
@@ -144,7 +184,7 @@ class Settings_Page {
 			       value="1" <?php checked( ! empty( $s['block_public_rest'] ) ); ?> />
 			<?php esc_html_e( 'Block public REST API during maintenance', 'dps-maintenance-mode' ); ?>
 		</label>
-		<p class="description"><?php esc_html_e( 'Administrators, allowed roles and excepted IPs retain REST access. The maintenance control namespace still requires its normal permissions. Also disables authenticated XML-RPC methods during maintenance.', 'dps-maintenance-mode' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Administrators, allowed roles and excepted IPs retain REST access. Logged-in users whose role is not ticked under Roles That Bypass also lose REST access, including the block editor. Tick Editor or Author there if they need to work during maintenance. The maintenance control namespace still requires its normal permissions. Also disables authenticated XML-RPC methods during maintenance.', 'dps-maintenance-mode' ); ?></p>
 		<?php
 	}
 
@@ -209,7 +249,7 @@ class Settings_Page {
 https://example.com/landing
 ^/custom-endpoint$"><?php echo esc_textarea( (string) $s['exceptions_paths'] ); ?></textarea>
 		<p class="description">
-			<?php esc_html_e( 'One path, URL, or regex per line. Paths match whole segments; / and /* are rejected. Content-selecting query parameters are blocked unless a plain rule explicitly contains the same parameter and value. Regex rules match path plus query, start with ^, should end with $, must not contain #, and cannot allow content-selecting query parameters.', 'dps-maintenance-mode' ); ?>
+			<?php esc_html_e( 'One path, URL, or regex per line. Paths match whole segments; / and /* are rejected. Public WordPress and registered post type/taxonomy query parameters are blocked unless a plain rule pins the same key and value. Tracking parameters (utm_*, gclid, fbclid), paged, page and lang are allowed. Regex rules match path plus query, start with ^, should end with $, must not contain #, and cannot opt into blocked query parameters.', 'dps-maintenance-mode' ); ?>
 		</p>
 		<?php
 	}

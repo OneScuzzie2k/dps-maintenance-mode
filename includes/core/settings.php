@@ -35,6 +35,7 @@ class Settings {
 			'enabled'          => false,
 			'block_public_rest' => true,
 			'page_id'          => 0,
+			'customer_logo_id' => 0,
 			'allow_bots'       => true,
 			'allow_bots_unverified' => false,
 			'allowed_roles'    => array(),
@@ -122,6 +123,12 @@ class Settings {
 		$out['allow_bots']            = ! empty( $raw['allow_bots'] );
 		$out['allow_bots_unverified'] = false;
 		$out['page_id']               = isset( $raw['page_id'] ) ? max( 0, (int) $raw['page_id'] ) : 0;
+		$logo_id = isset( $raw['customer_logo_id'] ) && is_scalar( $raw['customer_logo_id'] ) ? max( 0, (int) $raw['customer_logo_id'] ) : 0;
+		if ( $logo_id > 0 && ! wp_attachment_is_image( $logo_id ) ) {
+			add_settings_error( self::option_key(), 'dpsmm_invalid_logo', __( 'Please choose an image from the Media Library for the customer logo.', 'dps-maintenance-mode' ) );
+			$logo_id = 0;
+		}
+		$out['customer_logo_id'] = $logo_id;
 
 		$roles_in = isset( $raw['allowed_roles'] ) && is_array( $raw['allowed_roles'] ) ? $raw['allowed_roles'] : array();
 		$roles_in = array_map( 'sanitize_key', $roles_in );
