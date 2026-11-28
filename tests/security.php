@@ -94,9 +94,11 @@ function is_multisite() { return $GLOBALS['multisite']; }
 class WP_Error {
     private $code;
     private $data;
-    public function __construct($code, $message = '', $data = null) { $this->code = $code; $this->data = $data; }
+    private $message;
+    public function __construct($code, $message = '', $data = null) { $this->code = $code; $this->data = $data; $this->message = $message; }
     public function get_error_code() { return $this->code; }
     public function get_error_data() { return $this->data; }
+    public function get_error_message() { return $this->message; }
 }
 function is_singular() { global $singular; return $singular; }
 function is_archive() { return false; }
@@ -414,9 +416,8 @@ check(count($wpdb->queries) === 2, 'Uninstall cleans each options table');
 check($wpdb->patterns[0] === array('\\_transient\\_dpsmm\\_bot\\_%', '\\_transient\\_timeout\\_dpsmm\\_bot\\_%'), 'Bot cleanup LIKE prefixes escaped before wildcard');
 check(in_array('dpsmm_update_state', $deleted_site_options, true), 'Updater state removed on uninstall');
 
-$strategies = array('latest_release' => '__return_false', 'latest_tag' => '__return_false', 'branch' => '__return_false');
-check(array_keys(\DPS\MaintenanceMode\Core\Updates::release_only_strategies($strategies)) === array('latest_release'), 'Updater ignores un-released tags and branches');
-check(\DPS\MaintenanceMode\Core\Updates::release_only_strategies(array('branch' => '__return_false')) === array(), 'Updater fails closed without releases');
+check(strpos(\DPS\MaintenanceMode\Core\Updates::METADATA_URL, '/releases/latest/download/') !== false, 'Updater uses a published release asset');
+check(strpos(\DPS\MaintenanceMode\Core\Updates::METADATA_URL, 'api.github.com') === false, 'Update metadata avoids GitHub API quota');
 echo $checks . " security regression checks passed.\n";
 }
 

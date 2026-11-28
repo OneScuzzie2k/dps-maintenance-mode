@@ -2,6 +2,8 @@
 from pathlib import Path
 import argparse
 import hashlib
+import html
+import json
 import re
 import zipfile
 from check_release_zip import check_package
@@ -38,6 +40,23 @@ check_package(archive_path)
 checksum = hashlib.sha256(archive_path.read_bytes()).hexdigest()
 archive_path.with_suffix('.zip.sha256').write_text(checksum + '  ' + archive_path.name + '\n', encoding='utf-8')
 notes = readme.split('= ' + version + ' =', 1)[1].split('\n= ', 1)[0].strip()
+repository = 'https://github.com/OneScuzzie2k/dps-maintenance-mode'
+metadata = {
+    'name': 'DPS Maintenance Mode',
+    'slug': 'dps-maintenance-mode',
+    'version': version,
+    'homepage': repository,
+    'author': 'DP-Solutions',
+    'author_homepage': 'https://dp-solutions.co.uk',
+    'requires': re.search(r'Requires at least:\s*(\S+)', readme).group(1),
+    'requires_php': re.search(r'Requires PHP:\s*(\S+)', readme).group(1),
+    'download_url': repository + '/releases/download/v' + version + '/' + archive_path.name,
+    'sections': {
+        'description': 'Maintenance controls and a branded default page from DP-Solutions.',
+        'changelog': '<ul>' + ''.join('<li>' + html.escape(line.lstrip('* ')) + '</li>' for line in notes.splitlines() if line.strip()) + '</ul>',
+    },
+}
+(output / 'dps-maintenance-mode.json').write_text(json.dumps(metadata, indent=2) + '\n', encoding='utf-8')
 (output / 'release-notes.md').write_text(notes + '\n\nInstall the ZIP asset on each site. Updates between DPS versions retain settings.\n', encoding='utf-8')
 print(archive_path.resolve())
 print(str(len(files)) + ' files; ZIP integrity and layout verified; SHA-256 ' + checksum)

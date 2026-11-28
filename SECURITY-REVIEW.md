@@ -1,4 +1,4 @@
-# DPS Maintenance Mode 1.3.3 security review
+# DPS Maintenance Mode 1.3.4 security review
 
 The updater's optional translation files are omitted to avoid republishing contributor contact metadata. The updater uses its English text and retains its MIT license. Release ZIPs use fixed file timestamps and permissions for reproducible packaging. For version 1.3.1, GitHub Actions run 46019045877 passed syntax, security checks in both DNS modes, and updater fixture tests on PHP 7.4 and PHP 8.4. That historical CI run does not validate the new 1.3.2 changes; current local verification is described below. No 1.3.2 GitHub release has been published.
 
@@ -19,6 +19,15 @@ The plugin has a reasonable basic structure: direct PHP execution guards, an adm
 | REST boolean ambiguity | Added WordPress boolean sanitization so supported false values reach the callback as false. |
 
 Also corrected Site Icon argument order and removed a sitemap count override that could drop the final page of entries. The source kept the original pagination while filtering one URL, so reducing the count could omit other URLs.
+
+## 1.3.4 update-check rate limit fix
+
+On 28 November 2026, the affected DP-Solutions installation (1.3.2) returned HTTP 403 from GitHub's latest-release API, with X-RateLimit-Remaining: 0 and an explicit rate-limit message. A direct readme fetch and release ZIP download from the same WordPress server returned HTTP 200. GitHub's [documented unauthenticated API allowance](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) is shared by originating IP; this is unsuitable as the primary update transport across many customer sites on shared hosting.
+
+- 1.3.4 keeps the bundled updater and existing dpsmm_update_state key, but switches it to static JSON downloaded from the latest published release asset. Customer sites no longer use api.github.com for plugin metadata and need no token. The metadata request has no unnecessary installed-version/PHP/locale query arguments, making the static URL cacheable.
+- Metadata is generated alongside the ZIP and checksum. The workflow uploads all assets to a draft and only then publishes it as latest. Unreleased branch changes are not served by the feed. Release metadata must select a stable X.Y.Z version and the exact matching HTTPS ZIP URL in this repository; HTTP, third-party hosts, source archives, prerelease strings and mismatched version/package combinations are rejected.
+- The actual-library updater fixtures simulate GitHub API HTTP 403 and verify update detection succeeds using one direct metadata request. They also check the resulting WordPress update object, invalid URLs/versions and metadata HTTP 403/404 failures without API or branch/tag fallbacks. Packaging tests verify the generated metadata points to the generated ZIP.
+- Existing installations using the old API checker need a one-time ZIP replacement if their shared API quota is exhausted; they cannot receive the checker fix through an already blocked API. The branded page, settings, REST/CLI routes and maintenance security behavior are unchanged.
 
 ## 1.3.3 branded default page
 

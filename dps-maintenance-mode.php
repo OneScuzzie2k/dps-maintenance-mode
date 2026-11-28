@@ -3,7 +3,7 @@
  * Plugin Name: DPS Maintenance Mode
  * Description: Maintenance mode with page selection, exceptions, REST + WP-CLI toggles, and smart bot/proxy handling.
  * Author:      DPS
- * Version:     1.3.3
+ * Version:     1.3.4
  * Plugin URI:  https://github.com/OneScuzzie2k/dps-maintenance-mode
  * Update URI:  https://github.com/OneScuzzie2k/dps-maintenance-mode
  * Requires at least: 5.8
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'DPSMM_VERSION', '1.3.3' );
+define( 'DPSMM_VERSION', '1.3.4' );
 define( 'DPSMM_PLUGIN_FILE', __FILE__ );
 define( 'DPSMM_PLUGIN_BASENAME', plugin_basename( __FILE__ ) );
 define( 'DPSMM_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );

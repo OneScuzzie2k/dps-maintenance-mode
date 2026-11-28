@@ -72,7 +72,9 @@ jobs:
           gh release create "v$VERSION" \
             "dist/DPS-Maintenance-Mode-$VERSION.zip" \
             "dist/DPS-Maintenance-Mode-$VERSION.zip.sha256" \
+            "dist/dps-maintenance-mode.json" \
             --target "$GITHUB_SHA" \
             --title "DPS Maintenance Mode $VERSION" \
             --notes-file dist/release-notes.md \
-            --latest
+            --draft
+          gh release edit "v$VERSION" --draft=false --latest

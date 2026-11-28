@@ -4,3 +4,4 @@ dist/
 release-notes.md
 __pycache__/
 .publish/
+/dps-maintenance-mode.json

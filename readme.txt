@@ -1,7 +1,7 @@
 === DPS Maintenance Mode ===
 Tags: maintenance, coming soon, site down, coming back, 503
 Requires at least: 5.8
-Stable tag: 1.3.3
+Stable tag: 1.3.4
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -65,11 +65,17 @@ This controls WordPress frontend rendering and, by default, public REST API acce
 
 All plugin identifiers use DPS naming: entry file dps-maintenance-mode.php, namespace DPS\MaintenanceMode, option dpsmm_settings, REST route /wp-json/dps-maintenance-mode/v1/toggle, and CLI command wp dps-maintenance-mode. Updates between DPS versions preserve these settings and integrations. There are no legacy aliases or automatic settings migration from the original differently named plugin.
 
-The updater checks https://github.com/OneScuzzie2k/dps-maintenance-mode for published, non-prerelease releases. Only release assets named DPS-Maintenance-Mode-X.Y.Z.zip are accepted; branches, bare tags and source archives are not used for updates. No GitHub token is stored on customer sites. Requests to GitHub expose the site's normal network address and HTTP request metadata. Plugin Update Checker v6.0 is bundled under its MIT license in vendor/plugin-update-checker/license.txt.
+The updater reads dps-maintenance-mode.json from the latest published release at https://github.com/OneScuzzie2k/dps-maintenance-mode/releases/latest/download/dps-maintenance-mode.json. It does not call GitHub's REST API, so hosting servers do not consume the shared unauthenticated API quota for these checks. Only the matching DPS-Maintenance-Mode-X.Y.Z.zip in this repository's release downloads is accepted; branches, bare tags, source archives and prerelease version strings are rejected. No GitHub token is stored on customer sites. Requests to GitHub expose the site's normal network address and HTTP request metadata. Plugin Update Checker v6.0 is bundled under its MIT license in vendor/plugin-update-checker/license.txt. Older API-based installations that are already rate-limited need one manual ZIP replacement to switch to this checker.
 
 Original implementation by TechBright Limited; DPS branding and security revisions in version 1.3.0. GPLv2 or later.
 
 == Changelog ==
+
+= 1.3.4 =
+* Fix update checks failing with GitHub API HTTP 403 when the hosting server exhausts its shared API quota.
+* Fetch update metadata from a published release asset, without customer-site GitHub API calls or access tokens.
+* Validate that updates use a stable version and the matching ZIP from this repository's releases.
+* Publish the ZIP, checksum and metadata together from a draft only after the release checks pass.
 
 = 1.3.3 =
 * Add a responsive default maintenance page with the customer logo and bundled official DP-Solutions logo.

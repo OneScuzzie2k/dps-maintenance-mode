@@ -14,10 +14,12 @@ For the branded default page, leave Maintenance Page on **Use the branded defaul
 
 1. Change the version in the main plugin header, DPSMM_VERSION, and readme.txt's Stable tag. Add changelog notes and test the change on staging.
 2. Commit the changes to main. Automated tests run on PHP 7.4 and 8.4.
-3. On GitHub, open **Actions → Test and publish plugin release → Run workflow**, select main, and enter the exact version, such as `1.3.2`. Alternatively push a matching `v1.3.2` tag, or make a commit on main whose entire message is `release: v1.3.2`.
-4. The workflow reruns tests, builds the ZIP and SHA-256 checksum, and publishes a release only after the checks pass. Sites then discover the new release during their checks.
+3. On GitHub, open **Actions → Test and publish plugin release → Run workflow**, select main, and enter the exact version, such as `1.3.4`. Alternatively push a matching `v1.3.4` tag, or make a commit on main whose entire message is `release: v1.3.4`.
+4. The workflow reruns tests and builds the ZIP, SHA-256 checksum and dps-maintenance-mode.json metadata. It uploads all three to a draft, then publishes only after the checks and uploads pass. Sites then discover the new release during their checks.
 
-Published non-prerelease releases must include a matching installable ZIP. Missing assets fail closed; tags, branches and automatic source archives are never fallback update packages. No GitHub credential is embedded in the plugin. Repository/release publishing access controls customer updates.
+From 1.3.4, the updater fetches static JSON from the latest published release asset instead of calling api.github.com. This avoids the unauthenticated REST API quota shared by sites on the same hosting IP. No GitHub credential is embedded in the plugin. Metadata must select the matching versioned ZIP in this repository's release downloads; other hosts, source archives, mismatched versions and prerelease version strings are rejected. Repository/release publishing access controls customer updates.
+
+Sites still running 1.3.1–1.3.3 use the previous API-based checker. If that checker is rate-limited, install the current release ZIP once through WordPress's Upload Plugin / Replace current flow. Subsequent checks use the release metadata asset without a GitHub API token.
 
 ## Local checks and packaging
 
